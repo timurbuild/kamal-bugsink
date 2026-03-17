@@ -11,7 +11,7 @@ proxy:
   app_port: 8000
   ssl: true
   healthcheck:
-    path: /
+    path: /health/ready
     interval: 3
     timeout: 5
   # forward_headers defaults to false with ssl: true — kamal-proxy
@@ -40,6 +40,11 @@ env:
     BASE_URL: https://<%= ENV['BUGSINK_HOST'] %>
     PORT: "8000"
     BEHIND_HTTPS_PROXY: "True"
+    # kamal-proxy health checks use the container ID as Host header, which
+    # Django rejects. Bugsink intends to skip host validation for /health/
+    # endpoints but has a bug (startswith == vs startswith()). Since
+    # kamal-proxy handles host routing externally, wildcard is safe here.
+    ALLOWED_HOSTS: "*"
 <% if ENV['CREATE_SUPERUSER'] %>
     CREATE_SUPERUSER: <%= ENV['CREATE_SUPERUSER'] %>
 <% end %>

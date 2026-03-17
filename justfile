@@ -10,7 +10,7 @@ init:
         exit 1
     fi
     cp .kamal/secrets.example .kamal/secrets
-    SECRET_KEY=$(openssl rand -base64 50)
+    SECRET_KEY=$(openssl rand -base64 50 | tr -d '\n')
     POSTGRES_PASSWORD=$(openssl rand -base64 32 | tr -d '/+=' | head -c 32)
     sed -i '' "s|^SECRET_KEY=.*|SECRET_KEY=${SECRET_KEY}|" .kamal/secrets
     sed -i '' "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${POSTGRES_PASSWORD}|" .kamal/secrets
