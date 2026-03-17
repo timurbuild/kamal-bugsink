@@ -1,0 +1,83 @@
+service: bugsink
+image: <%= ENV['REGISTRY_USERNAME'] %>/bugsink
+
+servers:
+  web:
+    hosts:
+      - <%= ENV['SERVER_IP'] %>
+
+proxy:
+  host: <%= ENV['BUGSINK_HOST'] %>
+  app_port: 8000
+  ssl: true
+  healthcheck:
+    path: /
+    interval: 3
+    timeout: 5
+  # forward_headers defaults to false with ssl: true — kamal-proxy
+  # sets X-Forwarded-For from the real client IP. Only set to true
+  # if you have a trusted CDN/load balancer in front.
+  # forward_headers: true
+
+ssh:
+  user: <%= ENV['SSH_USER'] %>
+  port: <%= ENV['SSH_PORT'] %>
+
+registry:
+<% if ENV['REGISTRY_SERVER'] %>
+  server: <%= ENV['REGISTRY_SERVER'] %>
+<% end %>
+  username: <%= ENV['REGISTRY_USERNAME'] %>
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch:
+    - amd64
+
+env:
+  clear:
+    BASE_URL: https://<%= ENV['BUGSINK_HOST'] %>
+    PORT: "8000"
+    BEHIND_HTTPS_PROXY: "True"
+<% if ENV['CREATE_SUPERUSER'] %>
+    CREATE_SUPERUSER: <%= ENV['CREATE_SUPERUSER'] %>
+<% end %>
+<% if ENV['EMAIL_HOST'] %>
+    EMAIL_HOST: <%= ENV['EMAIL_HOST'] %>
+    EMAIL_PORT: "<%= ENV.fetch('EMAIL_PORT', '587') %>"
+    EMAIL_USE_TLS: "<%= ENV.fetch('EMAIL_USE_TLS', 'true') %>"
+<% end %>
+<% if ENV['DEFAULT_FROM_EMAIL'] %>
+    DEFAULT_FROM_EMAIL: <%= ENV['DEFAULT_FROM_EMAIL'] %>
+<% end %>
+<% if ENV['USER_REGISTRATION'] %>
+    USER_REGISTRATION: <%= ENV['USER_REGISTRATION'] %>
+<% end %>
+  secret:
+    - SECRET_KEY
+    - DATABASE_URL
+<% if ENV['EMAIL_HOST_USER'] %>
+    - EMAIL_HOST_USER
+    - EMAIL_HOST_PASSWORD
+<% end %>
+
+deploy_timeout: 120
+readiness_delay: 10
+retain_containers: 3
+
+accessories:
+  db:
+    image: postgres:17-alpine
+    host: <%= ENV['SERVER_IP'] %>
+    env:
+      clear:
+        POSTGRES_USER: bugsink
+        POSTGRES_DB: bugsink
+      secret:
+        - POSTGRES_PASSWORD
+    directories:
+      - bugsink-db-data:/var/lib/postgresql/data
+    options:
+      health-cmd: "pg_isready -U bugsink"
+      health-interval: 10s
